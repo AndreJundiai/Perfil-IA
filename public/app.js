@@ -121,6 +121,7 @@ function go(view, { autostart = true } = {}) {
   if (view === 'solo' && !state.solo && autostart) startSolo();
   if (view === 'create') $('#aiOff').hidden = state.config?.aiAvailable;
   if (view === 'multi') $('#offlineMulti').hidden = state.mode !== 'local';
+  document.dispatchEvent(new CustomEvent('perfil:view', { detail: view }));
   window.scrollTo({ top: 0 });
 }
 document.addEventListener('click', (e) => {
@@ -280,7 +281,7 @@ function renderSolo() {
         ${s.tokenReward ? `<p class="muted"><span class="coin">◆</span> +${s.tokenReward} token pelo acerto rápido</p>` : ''}
         <div class="challenge-end">
           <button class="btn primary wide" id="againBtn">${state.challenge ? $('#newCardBtn').textContent : 'Jogar outra carta'}</button>
-          ${state.challenge?.themeSlug ? `<button class="btn wide" id="expandBtn">🌐 Criar mais uma carta de ${esc(state.challenge.theme)} pela internet</button>` : ''}
+          ${state.challenge?.themeSlug ? `<button class="btn wide" id="expandBtn">🌐 Baixar +10 cartas de ${esc(state.challenge.theme)}</button>` : ''}
         </div>
         ${sourceHtml(s.sourceUrl)}
       </div>`;
@@ -296,7 +297,7 @@ function renderSolo() {
     $('#aiHintBtn').addEventListener('click', onAiHint);
   } else {
     $('#againBtn').addEventListener('click', () => $('#newCardBtn').click());
-    $('#expandBtn')?.addEventListener('click', () => expandTheme(state.challenge.themeSlug));
+    $('#expandBtn')?.addEventListener('click', () => expandTheme(state.challenge.themeSlug, 10));
   }
 }
 
@@ -408,12 +409,14 @@ async function loadThemes() {
   const { themes } = await api(`/api/themes?userId=${encodeURIComponent(state.userId)}`).catch(() => ({ themes: [] }));
   state.themes = themes;
   const total = themes.reduce((n, t) => n + t.cards, 0);
-  $('#themesInfo').textContent = `${themes.length} temas e ${total} cartas para jogar. Escolha um ou deixe a sorte decidir.`;
+  const possible = themes.reduce((n, t) => n + (t.possible ?? t.cards), 0);
+  $('#themesInfo').textContent = `${themes.length} temas · ${total} cartas no aparelho · até ${possible} baixando da internet. Escolha um ou deixe a sorte decidir.`;
   $('#themesGrid').innerHTML = themes
     .map((t) => `<button class="theme-tile ${t.unplayed ? '' : 'done'}" data-theme="${esc(t.slug)}" style="--h:${hueOf(t.slug)}">
         <span class="emoji">${esc(t.emoji)}</span>
         <span><div class="tname">${esc(t.name)}</div>
-        <div class="tcount">${t.cards} cartas${t.unplayed < t.cards ? ` · ${t.unplayed} novas` : ''}</div></span>
+        <div class="tcount">${t.cards ? `${t.cards} cartas${t.unplayed < t.cards ? ` · ${t.unplayed} novas` : ''}` : '🌐 toque para baixar'}</div>
+        <div class="tcount">${t.possible ? `até ${t.possible} cartas` : ''}</div></span>
       </button>`)
     .join('');
 }
@@ -426,6 +429,9 @@ function startThemeChallenge(theme, cardIds) {
 }
 
 async function playTheme(slug) {
+  const t = (state.themes ?? []).find((x) => x.slug === slug);
+  // Tema ainda sem cartas no aparelho: baixa um lote da internet primeiro.
+  if (t && t.cards === 0) return expandTheme(slug, 10);
   try {
     const { theme, cardIds } = await api(`/api/themes/${encodeURIComponent(slug)}/play`, { method: 'POST', body: {} });
     await startThemeChallenge(theme, cardIds);
@@ -464,17 +470,23 @@ $('#randomThemeBtn').addEventListener('click', async () => {
   }
 });
 
-async function expandTheme(slug) {
+// Baixa um lote de cartas do tema pela Wikipédia e começa a jogar com elas.
+async function expandTheme(slug, count = 10) {
   try {
-    const { cardId, topic } = await withLoading('Lendo a Wikipédia e montando a carta…', () =>
-      api(`/api/themes/${encodeURIComponent(slug)}/expand`, { method: 'POST', body: {} })
+    const { cardIds, topics, remaining } = await withLoading(`Lendo a Wikipédia e montando até ${count} cartas…`, () =>
+      api(`/api/themes/${encodeURIComponent(slug)}/expand`, { method: 'POST', body: { count } })
     );
-    toast(`Carta nova criada pela internet (${topic}). Boa sorte!`);
-    if (state.challenge) {
-      state.challenge.cardIds.push(cardId);
-      state.challenge.index = state.challenge.cardIds.length - 1;
+    toast(`${cardIds.length} carta(s) nova(s): ${topics.slice(0, 3).join(', ')}${topics.length > 3 ? '…' : ''}${remaining > 0 ? ` · faltam ${remaining} assuntos` : ''}`);
+    const theme = (state.themes ?? []).find((t) => t.slug === slug);
+    if (state.challenge?.themeSlug === slug) {
+      state.challenge.cardIds.push(...cardIds);
+      state.challenge.index = state.challenge.cardIds.length - cardIds.length;
+    } else if (theme) {
+      state.challenge = { theme: theme.name, themeSlug: slug, emoji: theme.emoji, cardIds, index: 0, score: 0 };
     }
-    await startSolo(cardId);
+    loadThemes();
+    go('solo', { autostart: false });
+    await startSolo(cardIds[0]);
   } catch (err) { toast(err.message, 'error'); }
 }
 
@@ -855,5 +867,8 @@ async function init() {
   fillCosts();
   go('home');
   if (state.mode !== 'local' && storage.get('perfil.room')) socket();
+  // Os modos extras (partida no aparelho, impressão e mini game) ficam em extras.js.
+  window.PerfilApp = { $, $$, esc, toast, go, state, cardHtml, confetti, withLoading, api, catColor, avatarColor, get CAT_LABEL() { return CAT_LABEL; } };
+  document.dispatchEvent(new CustomEvent('perfil:ready'));
 }
 init().catch((err) => toast(err.message, 'error'));

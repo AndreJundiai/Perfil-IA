@@ -482,7 +482,9 @@ export function listThemes(db, userId) {
       emoji: t.emoji,
       cards: total.get(key).n,
       unplayed: userId ? fresh.get(key, userId).n : total.get(key).n,
-      webTopics: t.wiki.length,
+      category: t.category,
+      webTopics: t.wiki.filter((w) => !findDuplicate(db, w.replace(/\s*\([^)]*\)\s*$/, ''))).length,
+      possible: total.get(key).n + t.wiki.filter((w) => !findDuplicate(db, w.replace(/\s*\([^)]*\)\s*$/, ''))).length,
     };
   });
 }

@@ -9,7 +9,7 @@ import { TOKEN_RULES, DIFFICULTIES } from './db.js';
 import { CLUES_PER_CARD, slugify } from '../shared/cards.js';
 import { SoloSession, Room, makeRoomCode } from '../shared/game.js';
 import { createAi, AiError, aiLimits } from './ai.js';
-import { cardFromWeb, WikiError } from '../shared/wiki.js';
+import { cardFromWeb, WikiError, expandTheme } from '../shared/wiki.js';
 import { CATALOG, themeBySlug } from '../shared/catalog.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -241,15 +241,15 @@ export function createApp({ db = store.openDb(), aiClient, webFetch = fetch } = 
 
   // ---------- Cartas da internet (Wikipédia), sem a API da IA ----------
 
-  const webLimit = () => Number(process.env.WEB_USER_DAILY_LIMIT) || 30;
+  const webLimit = () => Number(process.env.WEB_USER_DAILY_LIMIT) || 120;
   const webBusy = new Set();
 
-  async function createFromWeb(user, query, { category, theme }) {
+  async function createFromWeb(user, query, { category, theme, fallbackCategory }) {
     if (store.webCallsToday(db, user.id) >= webLimit()) throw new HttpError(429, 'Limite diário de cartas da internet atingido.');
     if (webBusy.has(user.id)) throw new HttpError(429, 'Aguarde a busca anterior terminar.');
     webBusy.add(user.id);
     try {
-      const card = await cardFromWeb(query, { category, theme, fetchImpl: webFetch });
+      const card = await cardFromWeb(query, { category, theme, fallbackCategory, fetchImpl: webFetch });
       const dup = store.findDuplicate(db, card.answer, card.aliases);
       if (dup) return { card: dup, reused: true };
       if (!store.getCategory(db, card.category)) throw new HttpError(400, 'Categoria inválida.');
@@ -271,27 +271,18 @@ export function createApp({ db = store.openDb(), aiClient, webFetch = fetch } = 
     res.json({ cardId: card.id, reused });
   }));
 
-  // Gera mais uma carta para um tema a partir da lista de assuntos do tema.
+  // Gera cartas de um tema a partir da lista de assuntos do tema (até 10 por pedido).
   app.post('/api/themes/:slug/expand', route(async (req, res) => {
     const user = requireUser(req);
     const theme = themeBySlug(req.params.slug);
     if (!theme) throw new HttpError(404, 'Tema não encontrado.');
-    const counts = {};
-    for (const c of [...theme.cards, ...CATALOG.filter((x) => x.theme === theme.name)]) counts[c.category] = (counts[c.category] ?? 0) + 1;
-    const category = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'coisa';
+    const count = Math.max(1, Math.min(Number(req.body.count) || 1, 10));
     const pending = theme.wiki.filter((t) => !store.findDuplicate(db, t.replace(/\s*\([^)]*\)\s*$/, '')));
-    if (!pending.length) throw new HttpError(409, 'Todos os assuntos extras deste tema já viraram cartas.');
-    let lastError;
-    for (const topic of pending.sort(() => Math.random() - 0.5).slice(0, 3)) {
-      try {
-        const { card } = await createFromWeb(user, topic, { category, theme: theme.name });
-        return res.json({ cardId: card.id, topic, remaining: pending.length - 1 });
-      } catch (err) {
-        if (err.status === 429) throw err;
-        lastError = err;
-      }
-    }
-    throw lastError ?? new HttpError(502, 'Não foi possível gerar uma carta agora.');
+    if (!pending.length) throw new HttpError(409, 'Todos os assuntos deste tema já viraram cartas.');
+    const result = await expandTheme(pending, count, (topic) =>
+      createFromWeb(user, topic, { theme: theme.name, fallbackCategory: theme.category })
+    );
+    res.json({ ...result, remaining: pending.length - result.cardIds.length });
   }));
 
   // ---------- Partida individual ----------

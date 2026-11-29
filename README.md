@@ -8,7 +8,10 @@ O jogador recebe uma carta misteriosa com dicas, da mais difícil para a mais f�
 
 | Funcionalidade | Como funciona |
 | --- | --- |
-| **20 temas nativos** | Futebol, Esportes, Ciência, Arte, Literatura, Música brasileira, Música do mundo, Maravilhas, Cidades do mundo, Natureza do Brasil, Países, Cidades brasileiras, Comidas, Festas, Objetos, Tecnologia, Animais, Espaço, Folclore e Mitologia. São 80 cartas prontas com 20 dicas cada, que funcionam sem IA e sem internet. Clique num tema ou em **🎲 Sortear tema**. |
+| **34 temas, mais de 50 cartas cada** | 20 temas com cartas escritas à mão (80 cartas, funcionam sem internet) e mais 14 temas novos (Filmes, Super-heróis, Dinossauros, Frutas, Corpo humano, Times de futebol…). Cada tema tem pelo menos 50 assuntos: o botão **🌐 Baixar +10 cartas** monta as cartas que faltam pela Wikipédia, até 1.780 cartas no total. Clique num tema ou em **🎲 Sortear tema**. |
+| **Amigos ou Máquina no mesmo aparelho** | Monte a mesa com pessoas e jogadores **Máquina** (fácil, médio ou difícil). Na sua vez você chuta ou pede dica; entre duas pessoas o app pede para passar o celular. A Máquina pensa e chuta sozinha, acertando mais conforme as dicas abrem. Funciona sem internet. |
+| **Imprimir cartas** | Folhas A4 com 4 cartas cada, as 20 dicas e a resposta de cabeça para baixo (ou um gabarito no fim). No Android usa a impressão do sistema, que também salva em PDF. |
+| **Mini game: Corrida das Dicas** | Jogo de plataforma dentro do jogo: corra, pule nos blocos **?** para abrir as dicas da carta misteriosa, pegue fichas, pise nos borrões e chute a resposta na bandeira. Controles de toque e teclado. |
 | **Buscar na internet (sem IA)** | Digite qualquer assunto: o servidor lê o artigo da Wikipédia, transforma frases em dicas escondendo o nome e monta uma carta de 20 dicas. É grátis, não usa tokens, e cada tema tem 10 assuntos extras para gerar mais cartas com um clique. |
 | **Partida individual** | Você joga contra a IA: abre dicas e chuta quando quiser. Acertar com 1 dica vale 10 pontos, com 10 dicas vale 1. Cada palpite errado abre mais uma dica. |
 | **Multiplayer online** | Crie uma sala, compartilhe o código de 4 letras e jogue com até 8 amigos em tempo real. Na sua vez, você chuta ou pede mais uma dica; quem acertar primeiro leva os pontos da carta. |
@@ -98,6 +101,8 @@ O app é feito com [Capacitor](https://capacitorjs.com) e **funciona sozinho no 
 | Partida individual, pontos e fichas (salvos no aparelho) | Cartas, desafios e dicas com IA |
 | Buscar na internet (Wikipédia, usando a internet do celular) | Ranking entre jogadores |
 | Banco de cartas | |
+| Partida com amigos ou Máquina no mesmo aparelho | |
+| Imprimir cartas e mini game | |
 
 Se você informar o endereço de um servidor no painel **Servidor** da tela inicial, o app passa a usar o servidor e libera multiplayer e IA. Se o servidor cair, o app volta sozinho para o modo sem servidor. Para isso, as regras do jogo ficam em `shared/` e são usadas pelo servidor e pelo app (`public/local.js` faz o papel do servidor no celular).
 
@@ -134,8 +139,13 @@ shared/        regras usadas pelo servidor e pelo app sem servidor
   seed.js      24 cartas clássicas
   themes.js    20 temas nativos (cartas prontas + assuntos extras para a internet)
   catalog.js   junta cartas clássicas e dos temas
+  topics.js    assuntos de cada tema (50+ por tema) e os 14 temas novos
   wiki.js      cria cartas a partir da Wikipédia, sem IA
 public/        interface web (HTML/CSS/JS, sem build)
+  local.js     o app fazendo o papel do servidor (modo sem servidor)
+  match.js     partida no mesmo aparelho, com jogadores Máquina
+  minigame.js  mini game Corrida das Dicas (canvas)
+  extras.js    telas de partida local, impressão e mini game
 android/       projeto Android (Capacitor)
 scripts/       build-web.mjs: monta www/ para o APK
 test/          testes com node:test

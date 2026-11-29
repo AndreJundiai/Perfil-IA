@@ -282,7 +282,12 @@ export function buildCardFromArticle({ title, extract, url }, { category = 'cois
 /** Busca um assunto na Wikipédia e devolve a carta pronta (sem salvar). */
 export async function cardFromWeb(query, opts = {}) {
   const article = await fetchArticle(query, opts);
-  const category = opts.category || guessCategory(article.extract);
+  // Sem categoria fixa: tenta descobrir pelo artigo; se não der, usa a categoria do tema.
+  let category = opts.category;
+  if (!category) {
+    const guess = guessCategory(article.extract);
+    category = guess !== 'coisa' || !opts.fallbackCategory || opts.fallbackCategory === 'pessoa' ? guess : opts.fallbackCategory;
+  }
   const built = buildCardFromArticle(article, { ...opts, category });
   if (!built.ok) throw new WikiError(built.error, 422);
   return built.card;
@@ -296,4 +301,31 @@ export function guessCategory(extract) {
   if (/(?:^|\s)(?:é|foi) uma? (?:cidade|município|país|ilha|arquipélago|estado|região|monumento|estádio|rio|praia|parque|bairro|capital)\b/i.test(lead)) return 'lugar';
   if (/(?:^|\s)é uma? (?:espécie|ave|mamífero|réptil|peixe|anfíbio|inseto)\b/i.test(lead)) return 'animal';
   return 'coisa';
+}
+
+/**
+ * Cria até `count` cartas tentando os assuntos em ordem aleatória (um por vez, para não sobrecarregar a Wikipédia).
+ * `create(topic)` devolve { card, reused }. Falhas de um assunto não interrompem o lote.
+ */
+export async function expandTheme(pending, count, create) {
+  const order = [...pending].sort(() => Math.random() - 0.5);
+  const cardIds = [];
+  const topics = [];
+  const failed = [];
+  for (const topic of order) {
+    if (cardIds.length >= count || failed.length >= count + 3) break;
+    try {
+      const { card } = await create(topic);
+      cardIds.push(card.id);
+      topics.push(topic.replace(/\s*\([^)]*\)\s*$/, ''));
+    } catch (err) {
+      if (err.status === 429) {
+        if (cardIds.length) break;
+        throw err;
+      }
+      failed.push(topic);
+    }
+  }
+  if (!cardIds.length) throw new WikiError('Não foi possível criar cartas agora. Verifique a internet e tente de novo.');
+  return { cardIds, topics, cardId: cardIds[0], topic: topics[0], failed: failed.length };
 }

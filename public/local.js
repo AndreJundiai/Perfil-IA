@@ -4,7 +4,7 @@
 import { SoloSession } from './shared/game.js';
 import { CATALOG, THEMES, EXTRA_CATEGORIES, themeBySlug } from './shared/catalog.js';
 import { BASE_CATEGORIES, CLUES_PER_CARD, DIFFICULTIES, answerKey } from './shared/cards.js';
-import { cardFromWeb } from './shared/wiki.js';
+import { cardFromWeb, expandTheme } from './shared/wiki.js';
 import { TOKEN_RULES } from './shared/rules.js';
 
 const KEYS = { user: 'perfil.local.user', cards: 'perfil.local.cards', plays: 'perfil.local.plays', stats: 'perfil.local.stats' };
@@ -84,7 +84,9 @@ function listThemes() {
   const p = plays();
   return THEMES.map((t) => {
     const mine = cards.filter((c) => c.theme === t.name);
-    return { slug: t.slug, name: t.name, emoji: t.emoji, cards: mine.length, unplayed: mine.filter((c) => !p.has(c.id)).length, webTopics: t.wiki.length };
+    const have = new Set(mine.map((c) => answerKey(c.answer)));
+    const webLeft = t.wiki.filter((w) => !have.has(answerKey(w.replace(/\s*\([^)]*\)\s*$/, '')))).length;
+    return { slug: t.slug, name: t.name, emoji: t.emoji, category: t.category, cards: mine.length, unplayed: mine.filter((c) => !p.has(c.id)).length, webTopics: webLeft, possible: mine.length + webLeft };
   });
 }
 
@@ -133,11 +135,11 @@ function listCardsSummary({ category, source, search }) {
 // ---------- cartas da internet ----------
 
 let webBusy = false;
-async function createFromWeb(query, { category, theme }) {
+async function createFromWeb(query, { category, theme, fallbackCategory }) {
   if (webBusy) throw fail(429, 'Aguarde a busca anterior terminar.');
   webBusy = true;
   try {
-    const card = await cardFromWeb(query, { category, theme });
+    const card = await cardFromWeb(query, { category, theme, fallbackCategory });
     const dup = findDuplicate(card.answer, card.aliases);
     if (dup) return { card: dup, reused: true };
     const saved = { ...card, id: `w-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, createdAt: new Date().toISOString() };
@@ -219,22 +221,11 @@ export function createLocalApi(userId) {
     if ((m = p.match(/^\/api\/themes\/([^/]+)\/expand$/))) {
       const theme = themeBySlug(m[1]);
       if (!theme) throw fail(404, 'Tema não encontrado.');
-      const counts = {};
-      for (const c of allCards().filter((x) => x.theme === theme.name)) counts[c.category] = (counts[c.category] ?? 0) + 1;
-      const category = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'coisa';
-      const pending = shuffle(theme.wiki.filter((t) => !findDuplicate(t.replace(/\s*\([^)]*\)\s*$/, ''))));
-      if (!pending.length) throw fail(409, 'Todos os assuntos extras deste tema já viraram cartas.');
-      let last;
-      for (const topic of pending.slice(0, 3)) {
-        try {
-          const { card } = await createFromWeb(topic, { category, theme: theme.name });
-          return { cardId: card.id, topic, remaining: pending.length - 1 };
-        } catch (err) {
-          if (err.status === 429) throw err;
-          last = err;
-        }
-      }
-      throw last;
+      const count = Math.max(1, Math.min(Number(body.count) || 1, 10));
+      const pending = theme.wiki.filter((t) => !findDuplicate(t.replace(/\s*\([^)]*\)\s*$/, '')));
+      if (!pending.length) throw fail(409, 'Todos os assuntos deste tema já viraram cartas.');
+      const result = await expandTheme(pending, count, (topic) => createFromWeb(topic, { theme: theme.name, fallbackCategory: theme.category }));
+      return { ...result, remaining: pending.length - result.cardIds.length };
     }
     if (p === '/api/cards/from-web') {
       const query = String(body.query ?? '').trim().slice(0, 100);
@@ -285,4 +276,29 @@ export function createLocalApi(userId) {
     }
     throw fail(404, 'Recurso indisponível sem servidor.');
   };
+}
+
+// ---------- cartas do aparelho para partida local, impressão e mini game ----------
+// Diferente da API, estas funções devolvem a carta completa (com a resposta): só o próprio
+// aparelho usa, para conferir palpites, imprimir o gabarito e montar o mini game.
+
+export function deviceCards({ theme, category } = {}) {
+  return allCards().filter((c) => (!theme || c.theme === theme) && (!category || c.category === category));
+}
+
+export function drawDeviceCard({ theme, category, excludeIds = [] } = {}) {
+  const ex = new Set(excludeIds);
+  const pool = deviceCards({ theme, category });
+  const fresh = pool.filter((c) => !ex.has(c.id));
+  const list = fresh.length ? fresh : pool;
+  return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+}
+
+export function listDeviceThemes() {
+  return listThemes();
+}
+
+export function markDevicePlayed(id, solved) {
+  markPlayed(id);
+  recordCard(id, solved);
 }

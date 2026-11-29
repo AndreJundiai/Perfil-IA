@@ -15,6 +15,7 @@
     <symbol id="i-solo" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M10 9.2a2.2 2.2 0 1 1 3 2c-.7.3-1 .8-1 1.5v.3M12 16.5v.01"/></symbol>
     <symbol id="i-multi" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.6.2 4.5 2.2 4.5 4.9"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z"/><path d="M19 15.5c.2 1.6 1 2.3 2.5 2.5-1.5.2-2.3 1-2.5 2.5-.2-1.5-1-2.3-2.5-2.5 1.5-.2 2.3-.9 2.5-2.5z"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="18" cy="13.8" r=".9"/></symbol>
     <symbol id="i-bank" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/></symbol>
   </svg>
 
@@ -27,6 +28,7 @@
       <button data-go="solo"><svg><use href="#i-solo"/></svg><span>Sozinho</span></button>
       <button data-go="multi"><svg><use href="#i-multi"/></svg><span>Amigos</span></button>
       <button data-go="create"><svg><use href="#i-spark"/></svg><span>Criar</span></button>
+      <button data-go="mini"><svg><use href="#i-game"/></svg><span>Mini game</span></button>
       <button data-go="bank"><svg><use href="#i-bank"/></svg><span>Banco</span></button>
     </nav>
     <div class="wallet" title="Seus tokens">
@@ -49,7 +51,8 @@
           </label>
           <div class="hero-actions">
             <button class="btn primary big-btn" data-go="solo">Jogar agora</button>
-            <button class="btn big-btn" data-go="multi">Jogar com amigos</button>
+            <button class="btn big-btn" data-go="multi">Amigos ou Máquina</button>
+            <button class="btn big-btn" data-go="mini">🏃 Mini game</button>
           </div>
         </div>
         <div class="hero-art" aria-hidden="true">
@@ -120,18 +123,95 @@
 
     <!-- MULTIPLAYER -->
     <section class="view" id="view-multi" hidden>
-      <div id="multiLobby" class="panel narrow">
-        <h2>Jogar com amigos</h2>
-        <p class="muted">Crie uma sala e compartilhe o código, ou entre com o código de um amigo.</p>
-        <p class="offline-note" id="offlineMulti" hidden>Você está jogando sem servidor. Para jogar com amigos, informe o endereço de um servidor do Perfil IA no painel <b>Servidor</b> da tela inicial.</p>
-        <button class="btn primary wide" id="createRoomBtn">Criar sala</button>
-        <div class="or">ou</div>
-        <form id="joinForm" class="row">
-          <input id="roomCodeInput" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
-          <button class="btn">Entrar</button>
-        </form>
+      <div class="segmented mode-tabs" id="multiTabs" role="tablist">
+        <button data-tab="local" class="on">📱 Neste aparelho</button>
+        <button data-tab="online">🌐 Online</button>
       </div>
-      <div id="roomView" hidden></div>
+
+      <!-- Neste aparelho: passa o celular, com jogadores Máquina -->
+      <div id="localSetup" class="panel narrow">
+        <h2>Jogar neste aparelho</h2>
+        <p class="muted">Monte a mesa: amigos passam o celular na vez de cada um, e a Máquina joga sozinha. Funciona sem internet.</p>
+        <ul class="players" id="setupPlayers"></ul>
+        <form id="addHumanForm" class="row" style="margin-top:10px">
+          <input id="humanName" maxlength="20" placeholder="Nome do jogador" autocomplete="off" />
+          <button class="btn">+ Pessoa</button>
+        </form>
+        <div class="row" style="margin-top:8px">
+          <select id="botLevel">
+            <option value="facil">Máquina fácil</option>
+            <option value="medio" selected>Máquina média</option>
+            <option value="dificil">Máquina difícil</option>
+          </select>
+          <button class="btn" id="addBotBtn" type="button">+ 🤖 Máquina</button>
+        </div>
+        <div class="settings-row" style="margin-top:14px">
+          <label>Rodadas<select id="localRounds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
+          <label>Tema<select id="localTheme"><option value="">Todos</option></select></label>
+          <label>Categoria<select id="localCategory" data-cat-select="Todas"></select></label>
+        </div>
+        <button class="btn primary wide big-btn" id="startLocalBtn">Começar partida</button>
+      </div>
+      <div id="localMatch" hidden></div>
+
+      <!-- Online: salas com código -->
+      <div id="onlineArea" hidden>
+        <div id="multiLobby" class="panel narrow">
+          <h2>Jogar online</h2>
+          <p class="muted">Crie uma sala e compartilhe o código, ou entre com o código de um amigo. Cada um joga no seu aparelho.</p>
+          <p class="offline-note" id="offlineMulti" hidden>Você está jogando sem servidor. Para jogar online, informe o endereço de um servidor do Perfil IA no painel <b>Servidor</b> da tela inicial. Sem servidor, use a aba <b>Neste aparelho</b>.</p>
+          <button class="btn primary wide" id="createRoomBtn">Criar sala</button>
+          <div class="or">ou</div>
+          <form id="joinForm" class="row">
+            <input id="roomCodeInput" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
+            <button class="btn">Entrar</button>
+          </form>
+        </div>
+        <div id="roomView" hidden></div>
+      </div>
+    </section>
+
+    <!-- IMPRIMIR -->
+    <section class="view" id="view-print" hidden>
+      <div class="panel no-print">
+        <h2>🖨️ Imprimir cartas</h2>
+        <p class="muted">Monte folhas para jogar no papel. Cada carta traz as 20 dicas e a resposta de cabeça para baixo no rodapé.</p>
+        <div class="settings-row">
+          <label>Tema<select id="printTheme"><option value="">Todos</option></select></label>
+          <label>Quantidade<select id="printCount"><option>4</option><option selected>8</option><option>12</option><option>24</option><option value="999">Todas</option></select></label>
+          <label>Respostas<select id="printAnswers"><option value="card" selected>No rodapé da carta</option><option value="sheet">Gabarito no fim</option><option value="none">Sem respostas</option></select></label>
+        </div>
+        <div class="row">
+          <button class="btn" id="printPreviewBtn">Montar folhas</button>
+          <button class="btn primary" id="printBtn">🖨️ Imprimir</button>
+        </div>
+        <p class="muted" id="printInfo" style="font-size:14px;margin-bottom:0"></p>
+      </div>
+      <div id="printArea"></div>
+    </section>
+
+    <!-- MINI GAME -->
+    <section class="view" id="view-mini" hidden>
+      <div class="mini-head no-print">
+        <div>
+          <h2>🏃 Corrida das Dicas</h2>
+          <p class="muted">Pule nos blocos <b>?</b> para abrir dicas da carta misteriosa, pegue as fichas e descubra a resposta antes da bandeira.</p>
+        </div>
+        <div class="row">
+          <button class="btn" id="miniGuessBtn">💡 Chutar</button>
+          <button class="btn primary" id="miniStartBtn">▶ Jogar</button>
+        </div>
+      </div>
+      <div class="mini-wrap" id="miniWrap">
+        <canvas id="miniCanvas" aria-label="Mini game Corrida das Dicas"></canvas>
+        <div class="mini-clue" id="miniClue"></div>
+        <div class="mini-overlay" id="miniOverlay"></div>
+        <div class="mini-pad" id="miniPad">
+          <button data-key="left" aria-label="Esquerda">◀</button>
+          <button data-key="right" aria-label="Direita">▶</button>
+          <button data-key="jump" class="jump" aria-label="Pular">⤒</button>
+        </div>
+      </div>
     </section>
 
     <!-- CRIAR COM IA -->
@@ -199,6 +279,7 @@
       <div class="toolbar">
         <input id="bankSearch" placeholder="Buscar por tema ou categoria…" />
         <select id="bankCategory" data-cat-select="Todas as categorias"></select>
+        <button class="btn" data-go="print" type="button">🖨️ Imprimir</button>
         <select id="bankSource">
           <option value="">Todas as origens</option>
           <option value="ia">Criadas pela IA</option>
@@ -217,5 +298,6 @@
   <script src="config.js"></script>
   <script src="vendor/socket.io.min.js"></script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="extras.js"></script>
 </body>
 </html>

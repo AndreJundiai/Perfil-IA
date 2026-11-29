@@ -68,11 +68,12 @@ test('termo ambíguo pede para ser mais específico', async () => {
   await assert.rejects(fetchArticle('Inexistente', { fetchImpl }), /Nada encontrado/);
 });
 
-test('os 20 temas nativos têm pelo menos 4 cartas e 10 assuntos extras', () => {
-  assert.equal(THEMES.length, 20);
+test('34 temas, cada um com 50 ou mais cartas possíveis', () => {
+  assert.equal(THEMES.length, 34);
+  assert.equal(THEMES.filter((t) => t.answers.length + t.cards.length >= 4).length, 20);
   for (const t of THEMES) {
-    assert.ok(t.answers.length + t.cards.length >= 4, t.slug);
-    assert.equal(t.wiki.length, 10, t.slug);
+    assert.ok(t.answers.length + t.cards.length + t.wiki.length >= 50, t.slug);
+    assert.ok(t.category, `${t.slug} sem categoria`);
   }
 });
 
@@ -93,8 +94,9 @@ const U = 'wiki-user-0001';
 test('lista e sorteia temas', async () => {
   await post('/api/users', { userId: U, name: 'Wiki' });
   const { themes } = await fetch(`${base}/api/themes?userId=${U}`).then((r) => r.json());
-  assert.equal(themes.length, 20);
-  assert.ok(themes.every((t) => t.cards >= 4));
+  assert.equal(themes.length, 34);
+  assert.equal(themes.filter((t) => t.cards >= 4).length, 20);
+  assert.ok(themes.every((t) => t.possible >= 50));
   const play = await post('/api/themes/espaco/play', { userId: U });
   assert.equal(play.body.cardIds.length, 4);
   const random = await post('/api/themes/random/play', { userId: U });
@@ -121,8 +123,9 @@ test('cria carta pela internet, sem IA, e só mostra a fonte no fim', async () =
   assert.equal(calls.length, n);
 });
 
-test('expandir tema busca um assunto extra na internet', async () => {
-  const r = await post('/api/themes/futebol/expand', { userId: U });
-  // A Wikipédia falsa só conhece Garrincha, que já está no banco: os outros assuntos falham.
-  assert.ok([200, 404, 409, 422, 502].includes(r.status), JSON.stringify(r.body));
+test('baixar cartas de um tema pela internet, em lote', async () => {
+  // A Wikipédia falsa só conhece Garrincha, que já está no banco: nenhum assunto novo dá certo.
+  const r = await post('/api/themes/futebol/expand', { userId: U, count: 5 });
+  assert.equal(r.status, 502, JSON.stringify(r.body));
+  assert.match(r.body.error, /Não foi possível criar cartas/);
 });
