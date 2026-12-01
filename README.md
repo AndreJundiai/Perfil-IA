@@ -49,6 +49,15 @@ As regras completas estão na skill `.claude/skills/perfil-ai/SKILL.md`. Resumo:
 
 Relatório de consumo: `curl -H "x-admin-token: $ADMIN_TOKEN" http://localhost:3000/api/admin/usage?days=30`
 
+## Versão web (jogar no navegador)
+
+O jogo é publicado no GitHub Pages a cada envio, pelo workflow `.github/workflows/pages.yml`:
+**https://andrejundiai.github.io/Perfil-IA/**
+
+A versão web roda inteira no navegador, sem servidor: temas, partidas, Máquina, multiplayer pela internet (código de sala), impressão, mini game e busca na Wikipédia. O Bluetooth não aparece no navegador; ele existe só no app Android. Cartas com IA continuam precisando do servidor com a chave.
+
+Na primeira vez, ative o Pages em **Settings → Pages → Build and deployment → Source: GitHub Actions** e rode o workflow "Versão web (GitHub Pages)" de novo, se ele tiver falhado.
+
 ## Como rodar
 
 Requer **Node.js 22.13+** (o banco usa o módulo nativo `node:sqlite`).

@@ -14,7 +14,12 @@ cpSync('node_modules/socket.io/client-dist/socket.io.min.js', join(out, 'vendor'
 cpSync('node_modules/peerjs/dist/peerjs.min.js', join(out, 'vendor', 'peerjs.min.js'));
 
 const server = (process.env.PERFIL_SERVER_URL || '').replace(/\/+$/, '');
-writeFileSync(join(out, 'config.js'), `window.PERFIL_SERVER_URL = ${JSON.stringify(server)};\n`);
+// PERFIL_STATIC=1: versão web sem servidor (ex.: GitHub Pages); o app já começa no modo sem servidor.
+const staticSite = process.env.PERFIL_STATIC === '1';
+writeFileSync(
+  join(out, 'config.js'),
+  `window.PERFIL_SERVER_URL = ${JSON.stringify(server)};\n${staticSite ? 'window.PERFIL_STATIC = true;\n' : ''}`
+);
 
 // Garantia de segurança: nenhuma chave de API pode ir para dentro do APK.
 for (const f of readdirSync(out, { recursive: true })) {

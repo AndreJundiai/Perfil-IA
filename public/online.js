@@ -86,13 +86,14 @@ ready.then((P) => {
   let stopScan = null;
 
   function refreshBtSupport() {
+    if (!$('#btArea')) return;
     const ok = bluetoothSupported();
     $('#btUnsupported').hidden = ok;
     $('#btHostBtn').disabled = !ok;
     $('#btScanBtn').disabled = !ok;
   }
 
-  $('#btHostBtn').addEventListener('click', async () => {
+  $('#btHostBtn')?.addEventListener('click', async () => {
     if (busy()) return;
     try {
       const transport = await withLoading('Abrindo a sala por Bluetooth…', () => hostBluetooth());
@@ -103,7 +104,7 @@ ready.then((P) => {
     }
   });
 
-  $('#btScanBtn').addEventListener('click', async () => {
+  $('#btScanBtn')?.addEventListener('click', async () => {
     if (busy()) return;
     stopScan?.();
     $('#btDevices').innerHTML = '';
@@ -134,6 +135,12 @@ ready.then((P) => {
     } catch (err) {
       toast(err.message, 'error');
     }
+  }
+
+  // No navegador não existe Bluetooth para o jogo: a aba some (fica só no app Android).
+  if (!bluetoothSupported()) {
+    $('#multiTabs [data-tab="bluetooth"]')?.remove();
+    $('#btArea')?.remove();
   }
 
   document.addEventListener('perfil:tab', (e) => {

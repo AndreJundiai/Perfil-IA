@@ -73,7 +73,7 @@ ready.then((P) => {
     const tab = b.dataset.tab;
     const local = tab === 'local';
     $('#onlineArea').hidden = tab !== 'online';
-    $('#btArea').hidden = tab !== 'bluetooth';
+    if ($('#btArea')) $('#btArea').hidden = tab !== 'bluetooth';
     $('#localSetup').hidden = !local || Boolean(match);
     $('#localMatch').hidden = !local || !match;
     // A sala em rede (internet ou Bluetooth) aparece nas abas de rede.

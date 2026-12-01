@@ -689,7 +689,7 @@ function renderRoom() {
   const typing = $('#mpGuess');
   const draft = typing ? { value: typing.value, focused: document.activeElement === typing } : null;
   $('#multiLobby').hidden = Boolean(room);
-  $('#btLobby').hidden = Boolean(room);
+  if ($('#btLobby')) $('#btLobby').hidden = Boolean(room);
   $('#roomView').hidden = !room;
   clearInterval(timerInterval);
   if (!room) return;
@@ -860,25 +860,22 @@ async function init() {
   $('#serverPanel').hidden = !isApp;
   $('#serverInput').value = serverUrl();
   // No app sem servidor configurado, joga direto no modo local (temas, partidas e busca na internet).
-  const standalone = isApp || location.protocol === 'file:';
+  // Sem servidor do jogo (APK, arquivo local ou a versão web publicada), o próprio app faz o papel do servidor.
+  const standalone = isApp || location.protocol === 'file:' || window.PERFIL_STATIC === true;
   if (standalone && !serverUrl()) {
     await useLocalMode();
   } else {
     try {
       state.config = await api('/api/config');
     } catch {
-      if (!standalone) {
-        $$('.view').forEach((v) => (v.hidden = v.id !== 'view-home'));
-        return toast('Servidor indisponível.', 'error');
-      }
       await useLocalMode();
-      setTimeout(() => toast('Servidor fora do ar: jogando sem servidor (sem multiplayer e sem IA).', 'error'), 600);
+      if (serverUrl()) setTimeout(() => toast('Servidor fora do ar: jogando sem servidor (sem IA).', 'error'), 600);
     }
   }
   if (state.mode === 'local') {
     state.config = await api('/api/config');
-    $('#serverPanel').hidden = false;
-    $('#serverStatus').textContent = 'Jogando sem servidor: temas, partidas e busca na internet funcionam no próprio celular. Para multiplayer e IA, informe um servidor.';
+    $('#serverPanel').hidden = !isApp;
+    $('#serverStatus').textContent = 'Jogando sem servidor: temas, partidas, multiplayer pela internet e busca na Wikipédia funcionam direto no aparelho. Para cartas com IA, informe um servidor.';
   }
   applyCategories(state.config.categories);
   const name = storage.get('perfil.name') || `Jogador ${Math.floor(Math.random() * 900 + 100)}`;
