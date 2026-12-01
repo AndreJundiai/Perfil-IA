@@ -51,6 +51,9 @@ export function createApp({ db = store.openDb(), aiClient, webFetch = fetch } = 
   app.get('/vendor/socket.io.min.js', (_req, res) =>
     res.sendFile(join(here, '..', 'node_modules', 'socket.io', 'client-dist', 'socket.io.min.js'))
   );
+  app.get('/vendor/peerjs.min.js', (_req, res) =>
+    res.sendFile(join(here, '..', 'node_modules', 'peerjs', 'dist', 'peerjs.min.js'))
+  );
 
   const soloSessions = new Map();
   const rooms = new Map();

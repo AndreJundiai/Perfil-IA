@@ -70,10 +70,15 @@ ready.then((P) => {
     const b = e.target.closest('[data-tab]');
     if (!b) return;
     $$('#multiTabs button').forEach((x) => x.classList.toggle('on', x === b));
-    const local = b.dataset.tab === 'local';
-    $('#onlineArea').hidden = local;
+    const tab = b.dataset.tab;
+    const local = tab === 'local';
+    $('#onlineArea').hidden = tab !== 'online';
+    $('#btArea').hidden = tab !== 'bluetooth';
     $('#localSetup').hidden = !local || Boolean(match);
     $('#localMatch').hidden = !local || !match;
+    // A sala em rede (internet ou Bluetooth) aparece nas abas de rede.
+    $('#roomView').hidden = local || !P.state.room;
+    document.dispatchEvent(new CustomEvent('perfil:tab', { detail: tab }));
   });
 
   $('#startLocalBtn').addEventListener('click', () => {

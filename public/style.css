@@ -466,3 +466,15 @@ label input, label select { margin-top: 4px; color: var(--ink); }
   .mini-head .row .btn { flex: 1; }
   .mini-hud > span { font-size: 12px; padding: 2px 7px; }
 }
+
+/* ---------- salas pela internet e Bluetooth ---------- */
+.inline-check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+.inline-check input { width: auto; margin: 0; }
+.room-code.bt { font-size: 22px; letter-spacing: 0; }
+.bt-devices { margin-top: 12px; }
+.bt-devices:empty { display: none; }
+#multiTabs { flex-wrap: wrap; justify-content: center; }
+@media (max-width: 520px) {
+  #multiTabs { flex-wrap: nowrap; width: 100%; }
+  #multiTabs button { flex: 1; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+}

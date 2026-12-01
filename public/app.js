@@ -120,7 +120,10 @@ function go(view, { autostart = true } = {}) {
   if (view === 'bank') loadBank();
   if (view === 'solo' && !state.solo && autostart) startSolo();
   if (view === 'create') $('#aiOff').hidden = state.config?.aiAvailable;
-  if (view === 'multi') $('#offlineMulti').hidden = state.mode !== 'local';
+  if (view === 'multi') {
+    $('#offlineMulti').hidden = state.mode !== 'local';
+    $('#useServerRow').hidden = state.mode === 'local';
+  }
   document.dispatchEvent(new CustomEvent('perfil:view', { detail: view }));
   window.scrollTo({ top: 0 });
 }
@@ -636,6 +639,12 @@ function socket() {
 }
 
 function emit(event, payload = {}) {
+  if (state.net) {
+    return Promise.resolve(state.net.action(event, payload)).then((r) => {
+      if (r && !r.ok) toast(r.error, 'error');
+      return r;
+    });
+  }
   return new Promise((resolve) => socket().emit(event, payload, (r) => {
     if (r && !r.ok) toast(r.error, 'error');
     resolve(r);
@@ -649,6 +658,7 @@ const needsServer = () => {
 };
 
 $('#createRoomBtn').addEventListener('click', async () => {
+  if (!$('#useServer').checked) return window.PerfilNet?.createInternet();
   if (needsServer()) return;
   // Esquece a sala antiga para a reconexão automática não entrar nela por engano.
   storage.set('perfil.room', null);
@@ -657,6 +667,7 @@ $('#createRoomBtn').addEventListener('click', async () => {
 });
 $('#joinForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!$('#useServer').checked) return window.PerfilNet?.joinInternet($('#roomCodeInput').value.trim().toUpperCase());
   if (needsServer()) return;
   const code = $('#roomCodeInput').value.trim().toUpperCase();
   if (code.length !== 4) return toast('O código tem 4 letras.', 'error');
@@ -666,6 +677,7 @@ $('#joinForm').addEventListener('submit', async (e) => {
 
 function leaveRoomUi() {
   state.room = null;
+  state.net = null;
   storage.set('perfil.room', null);
   renderRoom();
 }
@@ -677,6 +689,7 @@ function renderRoom() {
   const typing = $('#mpGuess');
   const draft = typing ? { value: typing.value, focused: document.activeElement === typing } : null;
   $('#multiLobby').hidden = Boolean(room);
+  $('#btLobby').hidden = Boolean(room);
   $('#roomView').hidden = !room;
   clearInterval(timerInterval);
   if (!room) return;
@@ -695,7 +708,9 @@ function renderRoom() {
     .join('')}</ul>`;
 
   const header = `<div class="toolbar room-head">
-      <div><div class="muted" style="font-size:13px">Código da sala</div><div class="room-code">${esc(room.code)}</div></div>
+      ${room.code === 'BT'
+        ? `<div><div class="muted" style="font-size:13px">Sala por Bluetooth</div><div class="room-code bt">📶 ${esc(state.netLabel ?? 'Bluetooth')}</div></div>`
+        : `<div><div class="muted" style="font-size:13px">Código da sala${state.net ? ' · pela internet' : ''}</div><div class="room-code">${esc(room.code)}</div></div>`}
       <span class="spacer"></span>
       <button class="btn" id="copyCodeBtn">Copiar convite</button>
       <button class="btn" id="leaveRoomBtn">Sair da sala</button>
@@ -770,7 +785,11 @@ function renderRoom() {
 
   $('#copyCodeBtn').addEventListener('click', () => {
     const where = serverUrl() || location.origin;
-    const text = `Bora jogar Perfil IA! Entre em ${where} e use o código ${room.code}`;
+    const text = room.code === 'BT'
+      ? `Bora jogar Perfil IA por Bluetooth! No app, abra Amigos → Bluetooth → Procurar sala e escolha "${state.netLabel ?? 'meu celular'}".`
+      : state.net
+        ? `Bora jogar Perfil IA! No app, abra Amigos → Internet e entre com o código ${room.code}.`
+        : `Bora jogar Perfil IA! Entre em ${where} e use o código ${room.code}`;
     navigator.clipboard?.writeText(text).then(() => toast('Convite copiado!'), () => toast(text));
   });
   $('#leaveRoomBtn').addEventListener('click', async () => { await emit('room:leave'); leaveRoomUi(); });
@@ -868,7 +887,7 @@ async function init() {
   go('home');
   if (state.mode !== 'local' && storage.get('perfil.room')) socket();
   // Os modos extras (partida no aparelho, impressão e mini game) ficam em extras.js.
-  window.PerfilApp = { $, $$, esc, toast, go, state, cardHtml, confetti, withLoading, api, catColor, avatarColor, get CAT_LABEL() { return CAT_LABEL; } };
+  window.PerfilApp = { $, $$, esc, toast, go, state, cardHtml, confetti, withLoading, api, catColor, avatarColor, renderRoom, leaveRoomUi, get CAT_LABEL() { return CAT_LABEL; } };
   document.dispatchEvent(new CustomEvent('perfil:ready'));
 }
 init().catch((err) => toast(err.message, 'error'));

@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugins próprios do app precisam ser registrados antes de iniciar a ponte.
         registerPlugin(PrintPlugin.class);
+        registerPlugin(BluetoothPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

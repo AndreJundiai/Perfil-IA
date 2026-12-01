@@ -125,7 +125,8 @@
     <section class="view" id="view-multi" hidden>
       <div class="segmented mode-tabs" id="multiTabs" role="tablist">
         <button data-tab="local" class="on">📱 Neste aparelho</button>
-        <button data-tab="online">🌐 Online</button>
+        <button data-tab="online">🌐 Internet</button>
+        <button data-tab="bluetooth">📶 Bluetooth</button>
       </div>
 
       <!-- Neste aparelho: passa o celular, com jogadores Máquina -->
@@ -154,21 +155,37 @@
       </div>
       <div id="localMatch" hidden></div>
 
-      <!-- Online: salas com código -->
+      <!-- Internet: um aparelho é o anfitrião; os outros entram pelo código. Não precisa de servidor. -->
       <div id="onlineArea" hidden>
         <div id="multiLobby" class="panel narrow">
-          <h2>Jogar online</h2>
-          <p class="muted">Crie uma sala e compartilhe o código, ou entre com o código de um amigo. Cada um joga no seu aparelho.</p>
-          <p class="offline-note" id="offlineMulti" hidden>Você está jogando sem servidor. Para jogar online, informe o endereço de um servidor do Perfil IA no painel <b>Servidor</b> da tela inicial. Sem servidor, use a aba <b>Neste aparelho</b>.</p>
+          <h2>🌐 Jogar pela internet</h2>
+          <p class="muted">Cada um no seu celular, de qualquer lugar. Quem cria a sala vira o anfitrião; os amigos entram com o código de 4 letras. Não precisa de servidor próprio.</p>
+          <label class="inline-check" id="useServerRow" hidden><input type="checkbox" id="useServer" /> Usar o servidor do jogo (mais estável em redes fechadas)</label>
           <button class="btn primary wide" id="createRoomBtn">Criar sala</button>
           <div class="or">ou</div>
           <form id="joinForm" class="row">
-            <input id="roomCodeInput" maxlength="4" placeholder="CÓDIGO" autocomplete="off" />
+            <input id="roomCodeInput" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" />
             <button class="btn">Entrar</button>
           </form>
+          <p class="offline-note" id="offlineMulti" hidden>Sem internet? Use a aba <b>Bluetooth</b> ou <b>Neste aparelho</b>.</p>
         </div>
-        <div id="roomView" hidden></div>
       </div>
+
+      <!-- Bluetooth: sem internet, aparelhos perto um do outro (app Android) -->
+      <div id="btArea" hidden>
+        <div id="btLobby" class="panel narrow">
+          <h2>📶 Jogar por Bluetooth</h2>
+          <p class="muted">Sem internet: os celulares só precisam estar perto. Um abre a sala; os outros procuram e conectam.</p>
+          <p class="offline-note" id="btUnsupported" hidden>O Bluetooth funciona no app Android. No navegador, use a aba <b>Internet</b>.</p>
+          <button class="btn primary wide" id="btHostBtn">Abrir sala (sou o anfitrião)</button>
+          <div class="or">ou</div>
+          <button class="btn wide" id="btScanBtn">Procurar sala perto de mim</button>
+          <ul class="players bt-devices" id="btDevices"></ul>
+          <p class="muted" id="btHint" style="font-size:13px"></p>
+        </div>
+      </div>
+
+      <div id="roomView" hidden></div>
     </section>
 
     <!-- IMPRIMIR -->
@@ -297,7 +314,9 @@
 
   <script src="config.js"></script>
   <script src="vendor/socket.io.min.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
   <script type="module" src="app.js"></script>
   <script type="module" src="extras.js"></script>
+  <script type="module" src="online.js"></script>
 </body>
 </html>

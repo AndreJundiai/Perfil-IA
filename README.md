@@ -14,7 +14,8 @@ O jogador recebe uma carta misteriosa com dicas, da mais difícil para a mais f�
 | **Mini game: Corrida das Dicas** | Jogo de plataforma dentro do jogo: corra, pule nos blocos **?** para abrir as dicas da carta misteriosa, pegue fichas, pise nos borrões e chute a resposta na bandeira. Controles de toque e teclado. |
 | **Buscar na internet (sem IA)** | Digite qualquer assunto: o servidor lê o artigo da Wikipédia, transforma frases em dicas escondendo o nome e monta uma carta de 20 dicas. É grátis, não usa tokens, e cada tema tem 10 assuntos extras para gerar mais cartas com um clique. |
 | **Partida individual** | Você joga contra a IA: abre dicas e chuta quando quiser. Acertar com 1 dica vale 10 pontos, com 10 dicas vale 1. Cada palpite errado abre mais uma dica. |
-| **Multiplayer online** | Crie uma sala, compartilhe o código de 4 letras e jogue com até 8 amigos em tempo real. Na sua vez, você chuta ou pede mais uma dica; quem acertar primeiro leva os pontos da carta. |
+| **Multiplayer pela internet** | Cada um no seu celular, de qualquer lugar e **sem servidor próprio**: quem cria a sala vira o anfitrião e os amigos entram com o código de 4 letras. A conexão é direta entre os aparelhos (WebRTC); um serviço público e gratuito (PeerJS) só ajuda os celulares a se encontrarem. Com servidor configurado, dá para marcar "Usar o servidor do jogo". |
+| **Multiplayer por Bluetooth** | Sem internet, com os celulares perto (app Android): um abre a sala, os outros tocam em "Procurar sala" e conectam. Usa Bluetooth clássico por um plugin nativo do app. |
 | **Cartas inteligentes** | A IA cria uma carta com exatamente 20 dicas (categoria, tema e dificuldade à sua escolha). Se o banco já tem uma carta compatível que você ainda não jogou, ela é usada sem chamar a IA e sem custo. |
 | **Categorias** | Pessoa, Lugar e Coisa vêm prontas; escolha "+ Nova categoria" e a IA cria uma (Animal, Filme, Comida…). |
 | **Desafio personalizado** | Você escolhe um tema ("Copa do Mundo", "mitologia grega"…) e a IA monta uma sequência de 5 cartas. |
@@ -97,11 +98,12 @@ O app é feito com [Capacitor](https://capacitorjs.com) e **funciona sozinho no 
 
 | No celular, sem servidor | Precisa de servidor |
 | --- | --- |
-| 20 temas e 80 cartas nativas, sorteio de tema | Multiplayer online |
+| 20 temas e 80 cartas nativas, sorteio de tema | Salas pelo servidor do jogo (opcional) |
 | Partida individual, pontos e fichas (salvos no aparelho) | Cartas, desafios e dicas com IA |
 | Buscar na internet (Wikipédia, usando a internet do celular) | Ranking entre jogadores |
 | Banco de cartas | |
 | Partida com amigos ou Máquina no mesmo aparelho | |
+| Multiplayer pela internet (sala no celular do anfitrião) e por Bluetooth | |
 | Imprimir cartas e mini game | |
 
 Se você informar o endereço de um servidor no painel **Servidor** da tela inicial, o app passa a usar o servidor e libera multiplayer e IA. Se o servidor cair, o app volta sozinho para o modo sem servidor. Para isso, as regras do jogo ficam em `shared/` e são usadas pelo servidor e pelo app (`public/local.js` faz o papel do servidor no celular).
@@ -146,6 +148,10 @@ public/        interface web (HTML/CSS/JS, sem build)
   match.js     partida no mesmo aparelho, com jogadores Máquina
   minigame.js  mini game Corrida das Dicas (canvas)
   extras.js    telas de partida local, impressão e mini game
+  netgame.js   partida em rede com anfitrião (mesma lógica para internet e Bluetooth)
+  net-peer.js  conexão pela internet entre aparelhos (WebRTC/PeerJS)
+  net-bluetooth.js  conexão por Bluetooth (plugin nativo BluetoothPlugin.java)
+  online.js    telas das salas pela internet e por Bluetooth
 android/       projeto Android (Capacitor)
 scripts/       build-web.mjs: monta www/ para o APK
 test/          testes com node:test
@@ -156,3 +162,9 @@ test/          testes com node:test
 - A identificação dos jogadores é simples: um ID aleatório salvo no navegador, sem login. Para produção, adicione autenticação antes de vender ou distribuir tokens de verdade.
 - As 24 cartas clássicas também têm 20 dicas e passam pelo mesmo validador das cartas da IA (`test/seed.test.js`). Bancos antigos são atualizados automaticamente ao iniciar o servidor, sem perder as estatísticas.
 - As chamadas à IA usam o fallback do servidor da Anthropic (`fallbacks: "default"`). Se o modelo principal recusar um pedido, outro modelo tenta responder.
+
+## Multiplayer em rede: como funciona
+
+- **Anfitrião:** o aparelho que cria a sala roda a partida com as cartas dele. Os convidados só enviam ações (chutar, pedir dica) e recebem a tela atualizada; a resposta nunca sai do aparelho do anfitrião antes do fim da rodada.
+- **Internet:** usa o serviço público PeerJS (0.peerjs.com) só para os aparelhos se encontrarem. Em redes muito fechadas (algumas operadoras e redes corporativas) a conexão direta pode falhar; nesse caso use o servidor do jogo. Para usar o seu próprio servidor de apresentação, defina `window.PERFIL_PEER = { host, port, path, secure }` em `public/config.js`.
+- **Bluetooth:** o anfitrião precisa aceitar deixar o celular visível; na primeira conexão o Android pode pedir para parear os aparelhos. Cada sala por Bluetooth aceita até 7 convidados (limite do Bluetooth clássico).

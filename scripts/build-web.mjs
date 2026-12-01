@@ -10,6 +10,8 @@ cpSync('public', out, { recursive: true });
 cpSync('shared', join(out, 'shared'), { recursive: true });
 mkdirSync(join(out, 'vendor'), { recursive: true });
 cpSync('node_modules/socket.io/client-dist/socket.io.min.js', join(out, 'vendor', 'socket.io.min.js'));
+// Conexão direta entre aparelhos pela internet (WebRTC).
+cpSync('node_modules/peerjs/dist/peerjs.min.js', join(out, 'vendor', 'peerjs.min.js'));
 
 const server = (process.env.PERFIL_SERVER_URL || '').replace(/\/+$/, '');
 writeFileSync(join(out, 'config.js'), `window.PERFIL_SERVER_URL = ${JSON.stringify(server)};\n`);
