@@ -2,3 +2,6 @@ node_modules/
 data/
 .env
 www/
+*.jks
+*.keystore
+perfil-ia-upload.base64.txt

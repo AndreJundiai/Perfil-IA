@@ -267,8 +267,7 @@ function renderSolo() {
         </div>
         <div class="actions">
           <button type="button" class="btn" id="clueBtn" ${s.revealed >= s.card.totalClues ? 'disabled' : ''}>Próxima dica</button>
-          <button type="button" class="btn" id="aiHintBtn" ${state.config.aiAvailable ? '' : 'disabled title="IA indisponível"'}>
-            ✦ Dica da IA <span class="coin">◆</span>${rules.costAiHint}</button>
+          ${state.config.aiAvailable ? `<button type="button" class="btn" id="aiHintBtn">✦ Dica da IA <span class="coin">◆</span>${rules.costAiHint}</button>` : ''}
           <button type="button" class="btn" id="giveUpBtn">Desistir</button>
         </div>
         ${s.wrongGuesses.length ? `<div class="wrong-list">${s.wrongGuesses.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : ''}
@@ -297,7 +296,7 @@ function renderSolo() {
     $('#guessForm').addEventListener('submit', onGuess);
     $('#clueBtn').addEventListener('click', () => soloAction('clue'));
     $('#giveUpBtn').addEventListener('click', () => soloAction('give-up').then(afterSoloEnd));
-    $('#aiHintBtn').addEventListener('click', onAiHint);
+    $('#aiHintBtn')?.addEventListener('click', onAiHint);
   } else {
     $('#againBtn').addEventListener('click', () => $('#newCardBtn').click());
     $('#expandBtn')?.addEventListener('click', () => expandTheme(state.challenge.themeSlug, 10));

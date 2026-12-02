@@ -1,0 +1,82 @@
+name: Play Store (AAB assinado)
+
+# Gera o pacote .aab assinado para enviar à Play Store.
+# Rode manualmente em Actions → "Play Store (AAB assinado)" → Run workflow.
+# Precisa dos segredos do repositório (Settings → Secrets and variables → Actions):
+#   PERFIL_KEYSTORE_BASE64, PERFIL_KEYSTORE_PASSWORD, PERFIL_KEY_ALIAS, PERFIL_KEY_PASSWORD
+# (crie-os com scripts/criar-chave.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versão mostrada na loja (ex.: 1.0.0)'
+        required: true
+        default: '1.0.0'
+      server_url:
+        description: 'Servidor do jogo embutido no app (opcional; para cartas com IA)'
+        required: false
+        default: ''
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir segredos da chave
+        env:
+          KS: ${{ secrets.PERFIL_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.PERFIL_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.PERFIL_KEY_ALIAS }}
+          KP: ${{ secrets.PERFIL_KEY_PASSWORD }}
+        run: |
+          for v in KS KSP KA KP; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Falta um segredo da chave de assinatura. Rode scripts/criar-chave.sh e cadastre os 4 segredos em Settings → Secrets and variables → Actions."
+              exit 1
+            fi
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Montar app e sincronizar com o Android
+        run: npm run android:sync
+        env:
+          PERFIL_SERVER_URL: ${{ inputs.server_url }}
+
+      - name: Gerar AAB assinado
+        working-directory: android
+        env:
+          PERFIL_KEYSTORE_PASSWORD: ${{ secrets.PERFIL_KEYSTORE_PASSWORD }}
+          PERFIL_KEY_ALIAS: ${{ secrets.PERFIL_KEY_ALIAS }}
+          PERFIL_KEY_PASSWORD: ${{ secrets.PERFIL_KEY_PASSWORD }}
+          # O número da versão sobe a cada execução (a loja exige números crescentes).
+          PERFIL_VERSION_CODE: ${{ github.run_number }}
+          PERFIL_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          echo "${{ secrets.PERFIL_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/perfil.jks"
+          export PERFIL_KEYSTORE_FILE="$RUNNER_TEMP/perfil.jks"
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+          rm -f "$RUNNER_TEMP/perfil.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perfil-ia-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

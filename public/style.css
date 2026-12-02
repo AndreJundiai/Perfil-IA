@@ -478,3 +478,18 @@ label input, label select { margin-top: 4px; color: var(--ink); }
   #multiTabs { flex-wrap: nowrap; width: 100%; }
   #multiTabs button { flex: 1; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
 }
+.app-footer { text-align: center; font-size: 13px; margin-top: 28px; }
+.app-footer a { color: var(--brand); }
+/* Celulares baixos (ex.: 360x640): rodapé do palpite compacto para sobrar espaço às dicas. */
+@media (max-width: 720px) and (max-height: 760px) {
+  #soloBoard #guessForm { padding: 8px; }
+  #soloBoard #guessForm input { padding: 8px 10px; font-size: 16px; }
+  #soloBoard #guessForm .btn.primary { padding: 8px 12px; }
+  #soloBoard #guessForm .actions { margin-top: 6px; }
+  #soloBoard #guessForm .actions .btn { padding: 6px; font-size: 13px; }
+  .challenge-tag { font-size: 13px; padding: 4px 10px; }
+  #newCardBtn { padding: 6px 12px; font-size: 14px; }
+  .card-head { padding: 12px 14px; }
+  .seal { width: 44px; height: 44px; font-size: 24px; }
+  .card-head .title { font-size: 20px; }
+}
