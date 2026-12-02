@@ -56,7 +56,7 @@ O jogo é publicado no GitHub Pages a cada envio, pelo workflow `.github/workflo
 
 A versão web roda inteira no navegador, sem servidor: temas, partidas, Máquina, multiplayer pela internet (código de sala), impressão, mini game e busca na Wikipédia. O Bluetooth não aparece no navegador; ele existe só no app Android. Cartas com IA continuam precisando do servidor com a chave.
 
-Na primeira vez, ative o Pages em **Settings → Pages → Build and deployment → Source: GitHub Actions** e rode o workflow "Versão web (GitHub Pages)" de novo, se ele tiver falhado.
+Funciona com as duas opções do GitHub Pages: "GitHub Actions" (recomendada) ou "Deploy from a branch" (a raiz do repositório abre o jogo em `public/`).
 
 ## Como rodar
 
@@ -145,7 +145,7 @@ server/
   index.js     servidor Express + Socket.IO (API REST e salas em tempo real)
   ai.js        Claude API: geração, consumo real e controle de custos
   db.js        SQLite: cartas, categorias, jogadas, dicas, consumo, usuários
-shared/        regras usadas pelo servidor e pelo app sem servidor
+public/shared/ regras usadas pelo servidor e pelo app sem servidor
   game.js, matching.js, cards.js, rules.js
   seed.js      24 cartas clássicas
   themes.js    20 temas nativos (cartas prontas + assuntos extras para a internet)

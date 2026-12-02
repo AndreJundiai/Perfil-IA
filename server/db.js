@@ -2,13 +2,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { CATALOG, THEMES, EXTRA_CATEGORIES } from '../shared/catalog.js';
-import { BASE_CATEGORIES, DIFFICULTIES, answerKey, slugify } from '../shared/cards.js';
+import { CATALOG, THEMES, EXTRA_CATEGORIES } from '../public/shared/catalog.js';
+import { BASE_CATEGORIES, DIFFICULTIES, answerKey, slugify } from '../public/shared/cards.js';
 
 export { DIFFICULTIES };
 
-export { TOKEN_RULES } from '../shared/rules.js';
-import { TOKEN_RULES } from '../shared/rules.js';
+export { TOKEN_RULES } from '../public/shared/rules.js';
+import { TOKEN_RULES } from '../public/shared/rules.js';
 
 function addColumnIfMissing(db, table, column, ddl) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);

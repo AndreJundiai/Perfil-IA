@@ -194,7 +194,8 @@ test('CORS liberado para o app Android', async () => {
 });
 
 test('nenhuma chave de API no código do cliente', () => {
-  for (const f of readdirSync('public')) {
+  for (const f of readdirSync('public', { recursive: true })) {
+    if (!/\.(js|html|css|json)$/.test(String(f))) continue;
     const src = readFileSync(`public/${f}`, 'utf8');
     assert.ok(!/sk-ant-[\w-]+|x-api-key/i.test(src), `${f} contém referência a chave`);
   }

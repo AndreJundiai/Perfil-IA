@@ -860,7 +860,7 @@ async function init() {
   $('#serverInput').value = serverUrl();
   // No app sem servidor configurado, joga direto no modo local (temas, partidas e busca na internet).
   // Sem servidor do jogo (APK, arquivo local ou a versão web publicada), o próprio app faz o papel do servidor.
-  const standalone = isApp || location.protocol === 'file:' || window.PERFIL_STATIC === true;
+  const standalone = isApp || location.protocol === 'file:' || window.PERFIL_STATIC === true || location.hostname.endsWith('github.io');
   if (standalone && !serverUrl()) {
     await useLocalMode();
   } else {

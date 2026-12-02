@@ -6,11 +6,11 @@ import { dirname, join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import * as store from './db.js';
 import { TOKEN_RULES, DIFFICULTIES } from './db.js';
-import { CLUES_PER_CARD, slugify } from '../shared/cards.js';
-import { SoloSession, Room, makeRoomCode } from '../shared/game.js';
+import { CLUES_PER_CARD, slugify } from '../public/shared/cards.js';
+import { SoloSession, Room, makeRoomCode } from '../public/shared/game.js';
 import { createAi, AiError, aiLimits } from './ai.js';
-import { cardFromWeb, WikiError, expandTheme } from '../shared/wiki.js';
-import { CATALOG, themeBySlug } from '../shared/catalog.js';
+import { cardFromWeb, WikiError, expandTheme } from '../public/shared/wiki.js';
+import { CATALOG, themeBySlug } from '../public/shared/catalog.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -46,14 +46,6 @@ export function createApp({ db = store.openDb(), aiClient, webFetch = fetch } = 
   });
   app.use(express.json({ limit: '32kb' }));
   app.use(express.static(join(here, '..', 'public')));
-  // Regras compartilhadas: o app também as usa para jogar sem servidor.
-  app.use('/shared', express.static(join(here, '..', 'shared')));
-  app.get('/vendor/socket.io.min.js', (_req, res) =>
-    res.sendFile(join(here, '..', 'node_modules', 'socket.io', 'client-dist', 'socket.io.min.js'))
-  );
-  app.get('/vendor/peerjs.min.js', (_req, res) =>
-    res.sendFile(join(here, '..', 'node_modules', 'peerjs', 'dist', 'peerjs.min.js'))
-  );
 
   const soloSessions = new Map();
   const rooms = new Map();
